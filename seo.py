@@ -11,8 +11,8 @@ NEGOCIO = {
     'calle': 'Calle 7 # 7-42, Local 12',
     'ciudad': 'Fusagasugá',
     'departamento': 'Cundinamarca',
-    # PENDIENTE: coordenadas exactas del local, sacadas de Google Maps. Ejemplo: (4.336000, -74.364000)
-    'coordenadas': None,
+    # Tomadas de la ficha del negocio en Google Maps (2026-12-29).
+    'coordenadas': (4.343591, -74.362709),
     # PENDIENTE: enlaces del perfil de Google y de redes, para "sameAs". Ejemplo: ['https://facebook.com/...']
     'perfiles': [],
 }
