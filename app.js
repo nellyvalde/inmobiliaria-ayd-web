@@ -17,7 +17,10 @@
 (function () {
   const grid = document.getElementById('grid');
   const tabsBox = document.getElementById('tabs');
-  if (!grid || !tabsBox) return;
+  if (!grid) return;
+  // En las páginas por tipo la grilla dice qué negocio y categorías muestra.
+  const soloCats = (grid.dataset.cats || '').split(' ').filter(Boolean);
+  const soloNegocio = grid.dataset.negocio || '';
 
   const CAT = { proyecto: 'Proyectos', lote: 'Lotes', casa: 'Casas', apartamento: 'Apartamentos', finca: 'Fincas' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +33,7 @@
     });
   }
 
-  tabsBox.addEventListener('click', ev => {
+  if (tabsBox) tabsBox.addEventListener('click', ev => {
     const b = ev.target.closest('button');
     if (!b) return;
     tabsBox.querySelectorAll('button').forEach(x => x.classList.remove('tab-on'));
@@ -40,7 +43,7 @@
   });
 
   function agregarTab(cat) {
-    if (tabsBox.querySelector('[data-f="' + cat + '"]')) return;
+    if (!tabsBox || tabsBox.querySelector('[data-f="' + cat + '"]')) return;
     const b = document.createElement('button');
     b.dataset.f = cat;
     b.className = 'rounded-lg px-4 py-2 bg-cielo text-vino';
@@ -61,7 +64,7 @@
     const d = r.datos || {};
     const foto = (d.fotos && d.fotos[0] && d.fotos[0].url) || '';
     const media = foto
-      ? '<div class="h-52 relative"><img src="' + esc(foto) + '" alt="' + esc(r.titulo) + '" loading="lazy" class="w-full h-full object-cover">'
+      ? '<div class="h-52 relative"><img src="' + esc(foto) + '" alt="' + esc(r.titulo + (d.ubicacion_corta ? ' – ' + d.ubicacion_corta : '')) + '" loading="lazy" class="w-full h-full object-cover">'
       : '<div class="ph1 h-52 relative">';
     const chips = (d.chips || []).slice(0, 4).map(c => '<span>' + esc(c) + '</span>').join('');
     const nota = d.precio_nota ? '<p class="text-sm text-tinta/60">' + esc(d.precio_nota) + '</p>' : '';
@@ -98,6 +101,8 @@
     (filas || []).forEach(r => {
       if (r.origen === 'panel') {
         if (grid.querySelector('[data-cod="' + r.codigo + '"]')) return;
+        if (soloNegocio && r.negocio !== soloNegocio) return;
+        if (soloCats.length && soloNegocio === 'Venta' && !soloCats.includes(r.categoria)) return;
         agregarTab(r.categoria);
         const c = tarjeta(r);
         grid.appendChild(c);

@@ -10,6 +10,8 @@ import os
 import sys
 from urllib.parse import quote
 
+import seo
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 WA = '573023487290'
 CATEGORIAS = {'proyecto': 'Proyectos', 'lote': 'Lotes', 'casa': 'Casas', 'apartamento': 'Apartamentos', 'arriendo': 'Arriendos'}
@@ -42,7 +44,15 @@ def _versionar(s):
             h = hashlib.md5(fh.read()).hexdigest()[:8]
         return f'{ruta}?v={h}'
     patron = r"(assets/inmuebles/[^\"'\s?<>]+\.(?:jpg|png|mp4))(?:\?v=[0-9a-f]+)?"
-    return re.sub(patron, rep, s)
+    s = re.sub(patron, rep, s)
+
+    def rep_codigo(m):
+        with open(os.path.join(ROOT, m.group(2)), 'rb') as fh:
+            h = hashlib.md5(fh.read().replace(b'\r\n', b'\n')).hexdigest()[:8]
+        return f'="{m.group(1)}{m.group(2)}?v={h}"'
+
+    # estilos y scripts: que el navegador tome la versión nueva después de cada cambio
+    return re.sub(r'="(\.\./|/|)((?:app|ficha|hero|config)\.js|styles\.css)(?:\?v=[0-9a-f]+)?"', rep_codigo, s)
 
 
 def escribir(p, s):
@@ -64,7 +74,7 @@ def reemplazar(s, ini, fin, nuevo):
 def tarjeta(it):
     cod = it['codigo']
     if it.get('foto_portada'):
-        media = (f'<div class="h-52 relative"><img src="{e(it["foto_portada"])}" alt="{e(it["titulo"])}" '
+        media = (f'<div class="h-52 relative"><img src="{e(it["foto_portada"])}" alt="{e(it["titulo"] + " – " + it["ubicacion_corta"])}" '
                  f'loading="lazy" class="w-full h-full object-cover">')
     else:
         media = f'<div class="{it.get("ph", "ph1")} h-52 relative">'
@@ -108,7 +118,7 @@ def hero(items):
         <div class="absolute inset-0 bg-gradient-to-b from-black/75 via-black/15 to-transparent"></div>
         <div class="absolute left-5 right-5 top-5 text-white">
           <p class="text-xs font-semibold uppercase tracking-wide text-white/80">Cód. {cod} · {e(pt.get('lugar', it['ubicacion_corta']))}</p>
-          <h3 class="mt-1 font-display font-extrabold text-xl md:text-2xl leading-tight">{e(pt.get('titulo', it['titulo']))}</h3>
+          <p class="mt-1 font-display font-extrabold text-xl md:text-2xl leading-tight">{e(pt.get('titulo', it['titulo']))}</p>
           <p class="mt-1 text-sm text-white/90">{e(pt.get('linea', ''))}</p>
           <a href="{e(href)}" class="inline-block mt-3 rounded-lg bg-white text-vino text-sm font-semibold px-4 py-2 hover:bg-cielo transition">Ver {'proyecto' if it['categoria'] == 'proyecto' else 'inmueble'}</a>
         </div>
@@ -132,7 +142,16 @@ def inicio(items):
         tabs += f'      <button data-f="{c}" class="rounded-lg px-4 py-2 bg-cielo text-vino">{CATEGORIAS.get(c, c.title())}</button>\n'
     s = reemplazar(s, '<!-- TABS:START -->', '<!-- TABS:END -->', tabs.rstrip('\n'))
     s = reemplazar(s, '<!-- CARDS:START -->', '<!-- CARDS:END -->', '\n'.join(tarjeta(i) for i in items).rstrip('\n'))
+    cab = seo.cabeza(seo.INICIO_TITULO, seo.INICIO_DESC, '/', ld=[seo.negocio_ld()])
+    s = reemplazar_seo(s, cab)
+    # el título de cada diapositiva no es un encabezado de la página
     escribir('index.html', s)
+
+
+def reemplazar_seo(s, cab):
+    i = s.index('<!-- SEO:START -->') + len('<!-- SEO:START -->')
+    j = s.index('<!-- SEO:END -->')
+    return s[:i] + '\n' + cab + '\n' + s[j:]
 
 
 # ---------- Página de detalle ----------
@@ -147,6 +166,7 @@ def partes_del_sitio():
     foot = s[foot_ini:foot_fin]
     # rutas relativas desde /inmueble/
     top = top.replace('href="#', 'href="../index.html#').replace('src="logo.svg"', 'src="../logo.svg"')
+    foot = foot.replace('href="casas-', 'href="../casas-').replace('href="apartamentos-', 'href="../apartamentos-').replace('href="lotes-', 'href="../lotes-').replace('href="arriendos-', 'href="../arriendos-')
     head = head.replace('href="logo.svg"', 'href="../logo.svg"')
     return head, top, foot
 
@@ -234,20 +254,17 @@ def detalle(it, partes):
     thumbs_html = '' if una_foto else f'<div class="grid grid-cols-4 lg:grid-cols-3 gap-2 content-start max-h-[520px] overflow-y-auto pr-1" id="thumbs">{thumbs}</div>'
 
     wa_link = wa(it['whatsapp_texto'])
-    titulo_pag = f'Cód. {cod} · {it["titulo"]} | Inmobiliaria A&amp;D'
+    lugar = it['ubicacion_corta']
+    titulo_pag = f'{it["titulo"]} (Cód. {cod}) | Inmobiliaria A&D'
+    if 'Fusagasug' not in it['titulo']:
+        titulo_pag = f'{it["titulo"]}, {lugar.split(" · ")[0]} (Cód. {cod}) | A&D'
+    desc_pag = f'{it["precio_texto"]} · {lugar}. {it["resumen"]}'
+    portada = it.get('foto_portada') or 'og.png'
+    cab = seo.cabeza(titulo_pag, desc_pag, f'/inmueble/{cod}.html', portada,
+                     [seo.migas(('Inicio', '/'), (it['titulo'], f'/inmueble/{cod}.html'))])
+    head = reemplazar_seo(head, cab)
+    head = head.replace('href="styles.css', 'href="../styles.css')
 
-    head = head.replace(head[head.index('<title>'):head.index('</title>') + 8], f'<title>{titulo_pag}</title>')
-    import re
-    og_titulo = f"Cód. {cod} · {it['titulo']} | Inmobiliaria A&amp;D"
-    og_desc = e(it['precio_texto'] + ' · ' + it['resumen'])
-    portada = it.get('foto_portada', '')
-    head = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{og_desc}">', head)
-    head = re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="https://inmobiliariaayd.online/inmueble/{cod}.html">', head)
-    head = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{og_titulo}">', head)
-    head = re.sub(r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{og_desc}">', head)
-    if portada:
-        head = re.sub(r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="https://inmobiliariaayd.online/{portada}">', head)
-        head = re.sub(r'\s*<meta property="og:image:(width|height)" content="[^"]*">', '', head)
     return f'''{head}
 </head>
 <body class="antialiased">
@@ -445,11 +462,8 @@ def ficha_dinamica():
     top = s[i:j]
     k = s.index('<footer'); l = s.index('<script', k)
     foot = s[k:l]
-    head = head.replace(head[head.index('<title>'):head.index('</title>') + 8], '<title>Inmueble | Inmobiliaria A&amp;D</title>')
-    import re
-    head = re.sub(r'\s*<meta property="og:[^>]*>', '', head)
-    head = re.sub(r'\s*<meta name="twitter:[^>]*>', '', head)
-    head = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="Ficha de inmueble de Inmobiliaria A&amp;D">', head)
+    a = head.index('<!-- SEO:START -->'); z = head.index('<!-- SEO:END -->')
+    head = head[:a] + '<title>Inmueble en venta o arriendo | Inmobiliaria A&amp;D</title>\n<meta name="description" content="Ficha de inmueble de Inmobiliaria A&amp;D en Fusagasugá.">\n' + head[z:]
     html_ = f'''{head}
 </head>
 <body class="antialiased">
@@ -479,18 +493,117 @@ def publicos(items):
     escribir('inmuebles-publicos.json', json.dumps(out, ensure_ascii=False, indent=1))
 
 
+def pagina_simple(items, archivo, cab, cuerpo, con_app=False):
+    """Página con el mismo encabezado y pie del inicio."""
+    s = leer('index.html')
+    head = reemplazar_seo(s[:s.index('</head>')], cab)
+    i = s.index('<!-- Franja superior -->'); j = s.index('<!-- Portada -->')
+    top = s[i:j].replace('href="#"', 'href="/"').replace('href="#', 'href="/#')
+    k = s.index('<footer'); l = s.index('<script', k)
+    foot = s[k:l]
+    scripts = '<script src="config.js"></script>\n<script src="app.js" defer></script>\n' if con_app else ''
+    if archivo == '404.html':  # se sirve desde cualquier dirección: rutas desde la raíz
+        import re
+        head = re.sub(r'href="(logo\.svg|styles\.css)', r'href="/\1', head)
+        top = top.replace('src="logo.svg"', 'src="/logo.svg"')
+        foot = re.sub(r'href="(casas-|apartamentos-|lotes-|arriendos-)', r'href="/\1', foot)
+        cuerpo = cuerpo.replace('href="index.html', 'href="/')
+    escribir(archivo, f'''{head}
+</head>
+<body class="antialiased">
+
+{top}
+<main class="max-w-6xl mx-auto px-5 py-12">
+{cuerpo}
+</main>
+
+{foot}{scripts}</body>
+</html>
+''')
+
+
+def codigos_del_panel():
+    """Inmuebles publicados desde el panel, para que queden en el sitemap. Si no hay conexión, se omiten."""
+    import re
+    import urllib.request
+    cfg = leer('config.js')
+    url = re.search(r"url: '([^']+)'", cfg).group(1)
+    key = re.search(r"key: '([^']+)'", cfg).group(1)
+    req = urllib.request.Request(url + '/rest/v1/inmuebles?select=codigo&publicado=eq.true&origen=eq.panel&order=codigo',
+                                 headers={'apikey': key, 'Authorization': 'Bearer ' + key})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return [x['codigo'] for x in json.load(r)]
+    except OSError as err:
+        print('Aviso: no se pudo leer el panel para el sitemap:', err)
+        return []
+
+
+def paginas_por_tipo(items):
+    for p in seo.PAGINAS:
+        lista_ = [i for i in items if i['categoria'] in p['categorias'] and i['negocio'] == p['negocio']]
+        ruta = '/' + p['slug']
+        cab = seo.cabeza(p['titulo'], p['desc'], ruta,
+                         ld=[seo.negocio_ld(), seo.migas(('Inicio', '/'), (p['menu'], ruta))])
+        intro = ''.join(f'<p class="mt-3 text-tinta/75 max-w-3xl">{e(t)}</p>' for t in p['intro'])
+        titulo2 = f'{p["menu"]} disponibles'
+        tarjetas = '\n'.join(tarjeta(i) for i in lista_)
+        otras = ' · '.join(f'<a class="text-rojo font-semibold hover:underline" href="{o["slug"]}">{e(o["menu"])}</a>'
+                           for o in seo.PAGINAS if o is not p)
+        grid = (f'<div id="grid" data-negocio="{p["negocio"]}" data-cats="{" ".join(p["categorias"])}" '
+                f'class="mt-6 grid md:grid-cols-3 gap-6">\n{tarjetas}</div>')
+        texto = f'Hola, busco {p["menu"].lower()} en Fusagasugá'
+        cuerpo = f'''  <nav class="text-sm text-tinta/60"><a href="index.html" class="hover:text-rojo">Inicio</a> / <span>{e(p['menu'])}</span></nav>
+  <h1 class="mt-4 font-display font-extrabold text-3xl md:text-5xl text-vino">{e(p['h1'])}</h1>
+  {intro}
+  <h2 class="mt-10 font-display font-extrabold text-2xl text-vino">{e(titulo2)}</h2>
+  {grid}
+  <section class="mt-12 rounded-3xl bg-suave p-8">
+    <h2 class="font-display font-extrabold text-2xl text-vino">Te atendemos en Fusagasugá</h2>
+    <p class="mt-3 text-tinta/75">Calle 7 # 7-42, Local 12, a una cuadra del Parque Principal. Lunes a viernes de 8:00 a.m. a 6:00 p.m. y sábados de 8:00 a.m. a 1:00 p.m.</p>
+    <a href="{wa(texto)}" class="inline-block mt-5 rounded-lg bg-rojo text-white font-semibold px-6 py-3.5 hover:bg-vino transition">Escribir por WhatsApp</a>
+  </section>
+  <p class="mt-8 text-tinta/70">También puedes ver: {otras}</p>'''
+        pagina_simple(items, p['slug'] + '.html', cab, cuerpo, con_app=True)
+
+
+def no_encontrada(items):
+    cab = '<title>Página no encontrada | Inmobiliaria A&amp;D</title>\n<meta name="robots" content="noindex">'
+    cuerpo = '''  <div class="py-16 text-center"><h1 class="font-display font-extrabold text-3xl text-vino">No encontramos esa página</h1>
+  <a href="index.html" class="inline-block mt-6 rounded-lg bg-rojo text-white font-semibold px-6 py-3 hover:bg-vino transition">Ir al inicio</a></div>'''
+    pagina_simple(items, '404.html', cab, cuerpo)
+
+
+def estilos():
+    import shutil
+    import subprocess
+    subprocess.run([shutil.which('npx'), '--yes', 'tailwindcss@3.4.17', '-c', 'tailwind.config.js', '-i', 'tailwind.css',
+                    '-o', 'styles.css', '--minify'], cwd=ROOT, check=True)
+
+
 if __name__ == '__main__':
     with open(os.path.join(ROOT, 'data', 'inmuebles.json'), encoding='utf-8') as f:
         items = json.load(f)
     codigos = [i['codigo'] for i in items]
     assert len(codigos) == len(set(codigos)), 'Código repetido'
-    inicio(items)
-    ficha_dinamica()
-    publicos(items)
-    partes = partes_del_sitio()
-    for it in items:
-        if it.get('detalle'):
-            escribir(f'inmueble/{it["codigo"]}.html', detalle(it, partes))
+    def generar():
+        inicio(items)
+        ficha_dinamica()
+        publicos(items)
+        paginas_por_tipo(items)
+        no_encontrada(items)
+        partes = partes_del_sitio()
+        for it in items:
+            if it.get('detalle'):
+                escribir(f'inmueble/{it["codigo"]}.html', detalle(it, partes))
+
+    generar()
+    estilos()
+    generar()  # otra pasada para que las páginas apunten a la versión nueva de styles.css
+    escribir('sitemap.xml', seo.sitemap(['/'] + ['/' + p['slug'] for p in seo.PAGINAS]
+                                        + [f'/inmueble/{i["codigo"]}.html' for i in items if i.get('detalle')]
+                                        + [f'/ficha.html?c={c}' for c in codigos_del_panel()]))
+    escribir('robots.txt', seo.ROBOTS)
     if len(sys.argv) > 1:
         excel(items, sys.argv[1])
     print('Listo:', len(items), 'inmuebles')

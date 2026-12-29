@@ -4,3 +4,7 @@ data
 supabase
 *.xlsx
 .gitattributes
+seo.py
+tailwind.config.js
+tailwind.css
+__pycache__

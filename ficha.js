@@ -34,6 +34,12 @@
     const videos = (d.videos || []).filter(v => v && v.url);
     const wa = 'https://wa.me/573023487290?text=' + encodeURIComponent(d.whatsapp_texto || ('Hola, me interesa el inmueble ' + r.codigo));
     document.title = 'Cód. ' + r.codigo + ' · ' + r.titulo + ' | Inmobiliaria A&D';
+    const can = document.createElement('link');
+    can.rel = 'canonical';
+    can.href = 'https://inmobiliariaayd.online/ficha.html?c=' + encodeURIComponent(r.codigo);
+    document.head.appendChild(can);
+    const md = document.querySelector('meta[name="description"]');
+    if (md) md.content = [d.precio_texto, d.ubicacion_corta, d.resumen].filter(Boolean).join(' · ');
     const desc = (d.descripcion || []).map(p => '<p class="mt-3 text-tinta/75">' + esc(p) + '</p>').join('');
     const thumbs = fotos.map((f, k) => '<button type="button" class="thumb rounded-lg overflow-hidden border-2 border-transparent aspect-[4/3] bg-black/5" data-i="' + k + '"><img src="' + esc(f.url) + '" alt="' + esc(f.alt || r.titulo) + '" loading="lazy" class="w-full h-full object-cover"></button>').join('');
     const galeria = fotos.length ? (
