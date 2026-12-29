@@ -8,7 +8,7 @@ NEGOCIO = {
     'nombre': 'Inmobiliaria A&D',
     'telefonos': ['+573023487290', '+573016484500', '+573222559802'],
     'correo': 'inmobiliariaayd5@gmail.com',
-    'calle': 'Calle 7 # 7-42, Local 12',
+    'calle': 'Calle 7 # 7-42, C.C. San Andresito, Local 12',
     'ciudad': 'Fusagasugá',
     'departamento': 'Cundinamarca',
     # Tomadas de la ficha del negocio en Google Maps (2026-12-29).
@@ -21,14 +21,14 @@ ZONAS = ['Fusagasugá', 'Silvania', 'San Bernardo', 'Ricaurte', 'Girardot', 'El 
 
 INICIO_TITULO = 'Inmobiliaria en Fusagasugá | Casas, lotes y arriendos – A&D'
 INICIO_DESC = ('Inmobiliaria en Fusagasugá, Cundinamarca, con 8 años de experiencia. Venta de casas, apartamentos y '
-               'lotes, y arriendos. Calle 7 # 7-42, cerca del Parque Principal.')
+               'lotes, y arriendos. C.C. San Andresito, local 12.')
 
 # Páginas por tipo de inmueble. Cada una toma los inmuebles de data/inmuebles.json según "categorias".
 PAGINAS = [
     {'slug': 'casas-en-venta-fusagasuga', 'menu': 'Casas en venta', 'categorias': ['casa'], 'negocio': 'Venta',
      'titulo': 'Casas en venta en Fusagasugá y alrededores | Inmobiliaria A&D',
      'h1': 'Casas en venta en Fusagasugá y alrededores',
-     'desc': 'Casas en venta cerca de Fusagasugá y en la región. Fotos, precios y visita con Inmobiliaria A&D, en la Calle 7 # 7-42.',
+     'desc': 'Casas en venta cerca de Fusagasugá y en la región. Fotos, precios y visita con Inmobiliaria A&D, en el C.C. San Andresito, local 12.',
      'intro': ['Aquí están las casas que tenemos disponibles hoy. Cada ficha dice en qué municipio queda, su área y su precio.',
                'Si buscas casa en un barrio específico de Fusagasugá y no la ves publicada, cuéntanos tu presupuesto y la zona: te avisamos cuando tengamos una que encaje.']},
     {'slug': 'apartamentos-en-venta-fusagasuga', 'menu': 'Apartamentos', 'categorias': ['apartamento'], 'negocio': 'Venta',

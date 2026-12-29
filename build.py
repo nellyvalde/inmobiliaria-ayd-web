@@ -560,7 +560,7 @@ def paginas_por_tipo(items):
   {grid}
   <section class="mt-12 rounded-3xl bg-suave p-8">
     <h2 class="font-display font-extrabold text-2xl text-vino">Te atendemos en Fusagasugá</h2>
-    <p class="mt-3 text-tinta/75">Calle 7 # 7-42, Local 12, a una cuadra del Parque Principal. Lunes a viernes de 8:00 a.m. a 6:00 p.m. y sábados de 8:00 a.m. a 1:00 p.m.</p>
+    <p class="mt-3 text-tinta/75">Calle 7 # 7-42, C.C. San Andresito, Local 12, a una cuadra del Parque Principal. Lunes a viernes de 8:00 a.m. a 6:00 p.m. y sábados de 8:00 a.m. a 1:00 p.m.</p>
     <a href="{wa(texto)}" class="inline-block mt-5 rounded-lg bg-rojo text-white font-semibold px-6 py-3.5 hover:bg-vino transition">Escribir por WhatsApp</a>
   </section>
   <p class="mt-8 text-tinta/70">También puedes ver: {otras}</p>'''
